@@ -6,6 +6,7 @@ import android.system.OsConstants;
 
 import java.io.ByteArrayOutputStream;
 import java.io.File;
+import java.io.FileDescriptor;
 import java.io.FileInputStream;
 import java.io.FileOutputStream;
 import java.io.IOException;
@@ -86,8 +87,13 @@ public class RemoteBridgeService extends IRemoteBridge.Stub {
             return "error: bridge binary is not executable";
         }
 
+        new File(PID_PATH).delete();
+
         List<String> command = new ArrayList<>();
-        command.add(BIN_PATH);
+        command.add("/system/bin/sh");
+        command.add("-c");
+        command.add("echo $$ > " + PID_PATH + "; exec " + BIN_PATH + " \"$@\"");
+        command.add(DEVICE_NAME);
         if (args != null) {
             for (String arg : args) {
                 if (arg != null) {
@@ -114,8 +120,7 @@ public class RemoteBridgeService extends IRemoteBridge.Stub {
                 return "error: bridge exited during startup (code " + code + ")\n" + tailLog(4096);
             }
             process = started;
-            pid = started.pid();
-            writePid(pid);
+            pid = waitForPidFile(700);
             return "started pid=" + pid;
         } catch (IOException e) {
             return "error: launch failed: " + e.getMessage();
@@ -244,7 +249,8 @@ public class RemoteBridgeService extends IRemoteBridge.Stub {
 
     private static String probeUinput() {
         try {
-            int fd = Os.open("/dev/uinput", OsConstants.O_RDWR | OsConstants.O_CLOEXEC, 0);
+            FileDescriptor fd = Os.open(
+                    "/dev/uinput", OsConstants.O_RDWR | OsConstants.O_CLOEXEC, 0);
             Os.close(fd);
             return "open ok";
         } catch (ErrnoException e) {
@@ -252,7 +258,7 @@ public class RemoteBridgeService extends IRemoteBridge.Stub {
         }
     }
 
-    private static String readPidFile() {
+    private static int readPidFile() {
         String value = readFile(PID_PATH);
         if (value == null) {
             return -1;
@@ -268,13 +274,22 @@ public class RemoteBridgeService extends IRemoteBridge.Stub {
         }
     }
 
-    private static void writePid(int value) {
-        if (value <= 0) {
-            return;
-        }
-        try (FileOutputStream out = new FileOutputStream(PID_PATH, false)) {
-            out.write((Integer.toString(value) + "\n").getBytes(StandardCharsets.UTF_8));
-        } catch (IOException ignored) {
+    private static int waitForPidFile(long timeoutMs) {
+        long deadline = System.currentTimeMillis() + timeoutMs;
+        while (true) {
+            int value = readPidFile();
+            if (value > 0) {
+                return value;
+            }
+            if (System.currentTimeMillis() >= deadline) {
+                return -1;
+            }
+            try {
+                Thread.sleep(25);
+            } catch (InterruptedException e) {
+                Thread.currentThread().interrupt();
+                return -1;
+            }
         }
     }
 
