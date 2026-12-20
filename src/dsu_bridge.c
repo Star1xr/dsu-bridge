@@ -700,10 +700,13 @@ static void motion_emit_full_neutral(const struct bridge *b) {
 static void gamepad_apply(struct bridge *b,
                           const struct gamepad_state *next_state) {
     bool changed = false;
+    bool verbose = b->opts.dry_run || b->opts.dump || b->opts.dump_all;
     for (int i = 0; i < GP_KEY_COUNT; i++) {
         if (b->pad_prev.keys[i] != next_state->keys[i]) {
             int value = next_state->keys[i] ? 1 : 0;
-            log_msg("[key] %s=%d", gp_key_names[i], value);
+            if (verbose) {
+                log_msg("[key] %s=%d", gp_key_names[i], value);
+            }
             uinput_write_event(b->gamepad_fd, EV_KEY,
                                (uint16_t)gp_key_codes[i], value);
             changed = true;
@@ -711,7 +714,9 @@ static void gamepad_apply(struct bridge *b,
     }
     for (int i = 0; i < GP_AXIS_COUNT; i++) {
         if (b->pad_prev.axes[i] != next_state->axes[i]) {
-            log_msg("[abs] %s=%d", gp_axis_names[i], next_state->axes[i]);
+            if (verbose) {
+                log_msg("[abs] %s=%d", gp_axis_names[i], next_state->axes[i]);
+            }
             uinput_write_event(b->gamepad_fd, EV_ABS,
                                (uint16_t)gp_axis_codes[i],
                                next_state->axes[i]);
@@ -738,8 +743,7 @@ static void motion_apply_raw(struct bridge *b,
     if (!changed) {
         return;
     }
-    if (b->opts.dry_run || b->opts.dump ||
-        now - b->last_motion_log_ms >= 250u) {
+    if (b->opts.dry_run || b->opts.dump || b->opts.dump_all) {
         log_msg("[motion] raw accel=(%d,%d,%d) gyro=(%d,%d,%d)",
                 raw[MOTION_ACC_X], raw[MOTION_ACC_Y], raw[MOTION_ACC_Z],
                 raw[MOTION_GYRO_X], raw[MOTION_GYRO_Y], raw[MOTION_GYRO_Z]);

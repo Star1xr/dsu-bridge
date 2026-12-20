@@ -347,11 +347,13 @@ Look for `DSU Virtual Gamepad`, `DSU Virtual Motion`, and an external gamepad cl
 --no-motion           Do not create or update the motion device
 --invert-accel LIST   Comma-separated accelerometer axes: x,y,z
 --invert-gyro LIST    Comma-separated gyro axes: x,y,z or pitch,yaw,roll
---dump                Dump decoded packets, rate-limiting identical datagrams
---dump-all            Dump every packet
+--dump                Dump decoded packets and per-event logs, rate-limiting identical datagrams
+--dump-all            Dump every packet and per-event log
 --dry-run             Parse, translate, and log without opening /dev/uinput
 -h, --help            Show help
 ```
+
+Per-event `[key]`, `[abs]`, and `[motion]` logs are only written with `--dump`, `--dump-all`, or `--dry-run`. Normal runs keep the hot path quiet (startup, connect/disconnect, and timeout messages only) to avoid input latency from slow log consumers.
 
 Protocol notes:
 

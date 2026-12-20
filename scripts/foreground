@@ -10,4 +10,5 @@ fi
 check_rish
 
 ARGS=$(quote_args "$@")
-rish_run "exec $(shell_quote "$REMOTE_BIN")$ARGS"
+REMOTE_CMD="echo \$\$ > $(shell_quote "$REMOTE_PID"); exec $(shell_quote "$REMOTE_BIN")$ARGS"
+rish_run "$REMOTE_CMD"
