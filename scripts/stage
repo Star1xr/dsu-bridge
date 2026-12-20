@@ -1,0 +1,11 @@
+#!/data/data/com.termux/files/usr/bin/sh
+set -eu
+
+SCRIPT_DIR=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)
+. "$SCRIPT_DIR/common.sh"
+
+[ -x "$BIN" ] || die "missing $BIN; run $SCRIPT_DIR/build first"
+check_rish
+
+rish_run "cat > $(shell_quote "$REMOTE_BIN") && chmod 755 $(shell_quote "$REMOTE_BIN")" < "$BIN"
+printf 'staged %s -> %s\n' "$BIN" "$REMOTE_BIN"

@@ -1,0 +1,41 @@
+#!/data/data/com.termux/files/usr/bin/sh
+set -eu
+
+SCRIPT_DIR=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)
+. "$SCRIPT_DIR/common.sh"
+
+if [ "${DSU_NO_STAGE:-0}" != "1" ]; then
+    "$SCRIPT_DIR/stage"
+fi
+check_rish
+
+ARGS=$(quote_args "$@")
+REMOTE_CMD="
+pidfile=$(shell_quote "$REMOTE_PID")
+logfile=$(shell_quote "$REMOTE_LOG")
+if [ -f \"\$pidfile\" ]; then
+    oldpid=\$(cat \"\$pidfile\" 2>/dev/null || true)
+    if [ -n \"\$oldpid\" ] && kill -0 \"\$oldpid\" 2>/dev/null; then
+        echo \"already running pid=\$oldpid\"
+        exit 3
+    fi
+fi
+: > \"\$logfile\"
+if [ -x /system/bin/nohup ]; then
+    /system/bin/nohup $(shell_quote "$REMOTE_BIN")$ARGS </dev/null >>\"\$logfile\" 2>&1 &
+else
+    ( trap '' HUP; exec $(shell_quote "$REMOTE_BIN")$ARGS ) </dev/null >>\"\$logfile\" 2>&1 &
+fi
+pid=\$!
+echo \"\$pid\" > \"\$pidfile\"
+sleep 1
+if kill -0 \"\$pid\" 2>/dev/null; then
+    echo \"started pid=\$pid log=\$logfile\"
+else
+    echo 'bridge exited during startup' >&2
+    cat \"\$logfile\" >&2
+    exit 1
+fi
+"
+
+rish_run "$REMOTE_CMD"

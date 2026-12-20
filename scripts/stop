@@ -1,0 +1,42 @@
+#!/data/data/com.termux/files/usr/bin/sh
+set -eu
+
+SCRIPT_DIR=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)
+. "$SCRIPT_DIR/common.sh"
+
+check_rish
+REMOTE_CMD="
+pidfile=$(shell_quote "$REMOTE_PID")
+if [ ! -f \"\$pidfile\" ]; then
+    echo 'not running'
+    exit 0
+fi
+pid=\$(cat \"\$pidfile\" 2>/dev/null || true)
+if [ -z \"\$pid\" ]; then
+    echo 'not running (empty pid file)'
+    rm -f \"\$pidfile\"
+    exit 0
+fi
+if ! kill -0 \"\$pid\" 2>/dev/null; then
+    echo \"not running (stale pid=\$pid)\"
+    rm -f \"\$pidfile\"
+    exit 0
+fi
+kill -TERM \"\$pid\" 2>/dev/null || true
+i=0
+while [ \"\$i\" -lt 30 ]; do
+    if ! kill -0 \"\$pid\" 2>/dev/null; then
+        break
+    fi
+    sleep 0.1
+    i=\$((i + 1))
+done
+if kill -0 \"\$pid\" 2>/dev/null; then
+    echo \"force killing pid=\$pid\"
+    kill -KILL \"\$pid\" 2>/dev/null || true
+fi
+rm -f \"\$pidfile\"
+echo \"stopped pid=\$pid\"
+"
+
+rish_run "$REMOTE_CMD"

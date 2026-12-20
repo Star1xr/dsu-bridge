@@ -1,0 +1,3 @@
+-keep class com.star1xr.dsubridge.RemoteBridgeService { public <init>(); *; }
+-keep class com.star1xr.dsubridge.IRemoteBridge { *; }
+-keep interface com.star1xr.dsubridge.IRemoteBridge { *; }

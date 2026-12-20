@@ -1,0 +1,16 @@
+.gradle/
+/build/
+/app/build/
+/dist/
+app/src/main/assets/dsu_bridge
+local.properties
+.idea/
+*.iml
+*.apk
+*.ap_
+captures/
+.cxx/
+.externalNativeBuild/
+__pycache__/
+*.pyc
+.DS_Store

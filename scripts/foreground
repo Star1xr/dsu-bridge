@@ -1,0 +1,13 @@
+#!/data/data/com.termux/files/usr/bin/sh
+set -eu
+
+SCRIPT_DIR=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)
+. "$SCRIPT_DIR/common.sh"
+
+if [ "${DSU_NO_STAGE:-0}" != "1" ]; then
+    "$SCRIPT_DIR/stage"
+fi
+check_rish
+
+ARGS=$(quote_args "$@")
+rish_run "exec $(shell_quote "$REMOTE_BIN")$ARGS"
